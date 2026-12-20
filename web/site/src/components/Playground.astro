@@ -1,5 +1,6 @@
 ---
 import LocalSheet from "./LocalSheet.astro";
+import { STAGES } from "../config";
 import { copy, type Lang } from "../i18n";
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -28,6 +29,18 @@ const toggles = ["material", "bloom", "ao", "shadow", "edge", "physics", "camera
 
     <div class="tabpanel" id="pane-song" role="tabpanel" aria-labelledby="tab-song">
       <label class="field">{g.songLabel}<select id="songsel"></select></label>
+      <label class="field">{p.stage}
+        <select id="stagesel">
+          <option value="">{p.stageSong}</option>
+          <option value="none">{p.stageNone}</option>
+          {STAGES.map((id) => <option value={id}>{t.local.stages[id]}</option>)}
+          <option value="custom">{p.stageCustom}</option>
+        </select>
+        <small>{p.stageHint}</small>
+      </label>
+      <input id="stage-glb" type="file" accept=".glb,model/gltf-binary" hidden />
+      <div class="field">{g.mine}<small>{g.mineLead}</small><div><button class="btn small" type="button" id="b-local">{p.local}…</button></div></div>
+      <div class="field"><label for="song-url">{g.fromUrl}</label><span class="range-row"><input id="song-url" type="url" placeholder="https://…/song.json" /><button class="btn small" type="button" id="b-url">{g.urlLoad}</button></span><small>{g.fromUrlHint}</small></div>
       <label class="field">{g.manifest}<small>{g.baseNote}</small><textarea id="manifest" spellcheck="false" autocomplete="off"></textarea></label>
       <p id="status" class="status" role="status"></p>
       <div class="actions"><button class="btn small" type="button" id="b-reset">{g.reset}</button><button class="btn small primary" type="button" id="b-apply">{g.apply}</button></div>
@@ -43,7 +56,6 @@ const toggles = ["material", "bloom", "ao", "shadow", "edge", "physics", "camera
       <label class="range">{p.haze}<span class="range-row"><input id="r-haze" type="range" min="0" max="1" step="0.05" value="0" /><output id="o-haze">0</output></span></label>
       <label class="range">{g.audioOffset}<span class="range-row"><input id="r-audio" type="range" min="-1" max="1" step="0.01" value="0" /><output id="o-audio">0 {g.seconds}</output></span></label>
       <label class="range">{g.videoOffset}<span class="range-row"><input id="r-video" type="range" min="-3" max="3" step="0.05" value="0" /><output id="o-video">0 {g.seconds}</output></span></label>
-      <div class="actions"><button class="btn small" type="button" id="b-local">{p.local}…</button></div>
     </div>
 
     <div class="tabpanel" id="pane-info" role="tabpanel" aria-labelledby="tab-info" hidden>
@@ -68,7 +80,7 @@ const toggles = ["material", "bloom", "ao", "shadow", "edge", "physics", "camera
 
 <script>
   import { defineMmdStage, parseManifest, resolveManifest, songFromLocalFiles, type MmdPlayer, type MmdStageElement, type ToggleKey } from "m3-mmd-engine";
-  import { fetchSongList, readJson, songUrl, stageGlb } from "../lib/client";
+  import { CYBER_PALETTE, fetchSongList, readJson, songUrl, stageFor, stageGlb } from "../lib/client";
 
   defineMmdStage();
   const i18n = readJson<{ player: Record<string, any>; local: Record<string, any>; pg: Record<string, any> }>("i18n");
@@ -166,8 +178,10 @@ const toggles = ["material", "bloom", "ao", "shadow", "edge", "physics", "camera
   // ---- 曲の JSON ----
   const setStatus = (msg: string, bad = false) => { status.textContent = msg; status.classList.toggle("bad", bad); };
   let original = "";
+  let manifestBase = ""; // マニフェストの相対パスの基準(song.json の URL)
   const loadManifestText = async (id: string) => {
-    const r = await fetch(songUrl(id));
+    manifestBase = songUrl(id);
+    const r = await fetch(manifestBase);
     original = r.ok ? JSON.stringify(await r.json(), null, 2) : "";
     ta.value = original;
   };
@@ -182,7 +196,7 @@ const toggles = ["material", "bloom", "ao", "shadow", "edge", "physics", "camera
   $("b-apply").addEventListener("click", async () => {
     try {
       const m = parseManifest(JSON.parse(ta.value)); // 文法と項目を検証する
-      const song = resolveManifest(m, songUrl(current || "x"));
+      const song = resolveManifest(m, manifestBase || location.href);
       revoke?.(); revoke = null;
       await stage.load(song);
       setStatus(i18n.pg.applied);
@@ -190,6 +204,47 @@ const toggles = ["material", "bloom", "ao", "shadow", "edge", "physics", "camera
   });
   $("b-reset").addEventListener("click", () => { ta.value = original; setStatus(""); });
   stage.addEventListener("mmd-error", (e) => setStatus((e as CustomEvent<{ message: string }>).detail.message, true));
+
+  // ---- ステージの選択: 曲の JSON の stage を書き換えて、そのまま適用する ----
+  const stagesel = $<HTMLSelectElement>("stagesel");
+  const glbInput = $<HTMLInputElement>("stage-glb");
+  let customGlb: string | null = null;
+  let stageChoice = "";
+  const applyStage = async () => {
+    try {
+      const m = JSON.parse(ta.value);
+      const orig = original ? JSON.parse(original) : {};
+      const st = stageFor(stageChoice, customGlb, orig.stage ?? null);
+      if (st) m.stage = st; else delete m.stage;
+      if (stageChoice === "cyber-stage") m.stage = { ...m.stage, palette: CYBER_PALETTE };
+      ta.value = JSON.stringify(m, null, 2);
+      $("b-apply").click();
+    } catch (e) { setStatus(`${i18n.pg.invalid}: ${e instanceof Error ? e.message : String(e)}`, true); }
+  };
+  stagesel.addEventListener("change", () => { if (stagesel.value === "custom") { glbInput.click(); return; } stageChoice = stagesel.value; applyStage(); });
+  glbInput.addEventListener("change", () => {
+    const f = glbInput.files?.[0];
+    if (!f) { stagesel.value = stageChoice; return; }
+    if (customGlb) URL.revokeObjectURL(customGlb);
+    customGlb = URL.createObjectURL(f); stageChoice = "custom"; glbInput.value = ""; applyStage();
+  });
+  glbInput.addEventListener("cancel", () => { stagesel.value = stageChoice; });
+
+  // ---- song.json の URL から ----
+  $("b-url").addEventListener("click", async () => {
+    const url = $<HTMLInputElement>("song-url").value.trim();
+    if (!url) return;
+    try {
+      const abs = new URL(url, location.href).href;
+      const r = await fetch(abs);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const j = await r.json();
+      parseManifest(j);
+      manifestBase = abs; original = JSON.stringify(j, null, 2); ta.value = original; current = "url";
+      stageChoice = ""; stagesel.value = "";
+      $("b-apply").click();
+    } catch (e) { setStatus(`${i18n.pg.urlBad}: ${e instanceof Error ? e.message : String(e)}`, true); }
+  });
 
   // ---- 自分のファイル ----
   const MY = "__local__";
@@ -204,7 +259,7 @@ const toggles = ["material", "bloom", "ao", "shadow", "edge", "physics", "camera
       if (!modelFolder.some((f) => /\.pmx$/i.test(f.name))) throw new Error(i18n.local.needModel);
       const sid = $<HTMLSelectElement>("f-stage").value;
       revoke?.();
-      const made = songFromLocalFiles({ modelFolder, motion: one("f-motion")!, camera: one("f-camera"), audio: one("f-audio")!, video: one("f-video") }, { stage: sid ? { glb: stageGlb(sid), unitScale: 12.5 } : null });
+      const made = songFromLocalFiles({ modelFolder, motion: one("f-motion")!, camera: one("f-camera"), audio: one("f-audio")!, video: one("f-video") }, { stage: one("f-glb") ? { glb: URL.createObjectURL(one("f-glb")!), unitScale: 12.5 } : sid ? { glb: stageGlb(sid), unitScale: 12.5, palette: sid === "cyber-stage" ? CYBER_PALETTE : undefined } : null });
       revoke = made.revoke; current = MY;
       dlg.close();
       stage.removeAttribute("src");

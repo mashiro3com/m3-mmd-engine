@@ -1,5 +1,6 @@
 ---
 import LocalSheet from "./LocalSheet.astro";
+import { STAGES } from "../config";
 import { copy, pathFor, type Lang } from "../i18n";
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -15,6 +16,14 @@ const toggles = ["material", "bloom", "ao", "shadow", "edge", "physics", "camera
     <a class="back" href={pathFor(lang)}><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.500 6-6 6 6 6" /></svg>{p.back}</a>
     <label class="sr-only" for="songsel">{p.songs}</label>
     <select id="songsel" class="songsel"></select>
+    <label class="sr-only" for="stagesel">{p.stage}</label>
+    <select id="stagesel" class="songsel stagesel" title={p.stageHint}>
+      <option value="">{p.stage}: {p.stageSong}</option>
+      <option value="none">{p.stage}: {p.stageNone}</option>
+      {STAGES.map((id) => <option value={id}>{p.stage}: {t.local.stages[id]}</option>)}
+      <option value="custom">{p.stage}: {p.stageCustom}</option>
+    </select>
+    <input id="stage-glb" type="file" accept=".glb,model/gltf-binary" hidden />
     <span id="fps" class="fps" aria-hidden="true"></span>
   </header>
 
@@ -46,8 +55,8 @@ const toggles = ["material", "bloom", "ao", "shadow", "edge", "physics", "camera
 </div>
 
 <script>
-  import { defineMmdStage, songFromLocalFiles, type MmdPlayer, type MmdStageElement, type ToggleKey } from "m3-mmd-engine";
-  import { fetchSongList, readJson, songUrl, stageGlb } from "../lib/client";
+  import { defineMmdStage, loadSong, songFromLocalFiles, type ResolvedSong, type MmdPlayer, type MmdStageElement, type ToggleKey } from "m3-mmd-engine";
+  import { CYBER_PALETTE, fetchSongList, readJson, songUrl, stageFor, stageGlb } from "../lib/client";
 
   defineMmdStage();
   const i18n = readJson<{ player: Record<string, any>; local: Record<string, any> }>("i18n");
@@ -95,22 +104,48 @@ const toggles = ["material", "bloom", "ao", "shadow", "edge", "physics", "camera
   $("b-haze").addEventListener("click", () => { player?.cycleHaze(); sync(); });
   addEventListener("keydown", () => setTimeout(sync, 0)); // キー操作でも状態が変わる
 
-  // ---- 曲の選択 ----
+  // ---- 曲とステージの選択 ----
   const MY = "__local__";
+  const stagesel = $<HTMLSelectElement>("stagesel");
+  const glbInput = $<HTMLInputElement>("stage-glb");
   const songs = await fetchSongList();
   sel.innerHTML = songs.map((s) => `<option value="${s.id}">${s.title.replace(/[&<>]/g, "")}</option>`).join("") + `<option value="${MY}">${i18n.player.mySong}</option>`;
   let current = "";
-  const open = (id: string) => {
-    current = id;
-    sel.value = id;
+  let base: ResolvedSong | null = null; // 読み込んだ曲(ステージを上書きする前)
+  let stageChoice = "";
+  let customGlb: string | null = null;
+  let revoke: (() => void) | null = null;
+  const present = async () => {
+    if (!base) return;
     bar.hidden = true;
+    await stage.load({ ...base, stage: stageFor(stageChoice, customGlb, base.stage) });
+  };
+  const open = async (id: string) => {
+    current = id; sel.value = id;
     const u = new URL(location.href); u.searchParams.set("song", id); history.replaceState(null, "", u);
-    stage.setAttribute("src", songUrl(id));
+    try { base = await loadSong(songUrl(id)); } catch (e) { stage.dispatchEvent(new CustomEvent("mmd-error", { detail: { message: e instanceof Error ? e.message : String(e) } })); return; }
+    stageChoice = ""; stagesel.value = "";
+    await present();
   };
   sel.addEventListener("change", () => { if (sel.value === MY) { dlg.showModal(); } else open(sel.value); });
+  stagesel.addEventListener("change", () => {
+    if (stagesel.value === "custom") { glbInput.click(); return; }
+    stageChoice = stagesel.value;
+    present();
+  });
+  glbInput.addEventListener("change", () => {
+    const f = glbInput.files?.[0];
+    if (!f) { stagesel.value = stageChoice; return; }
+    if (customGlb) URL.revokeObjectURL(customGlb);
+    customGlb = URL.createObjectURL(f);
+    stageChoice = "custom";
+    glbInput.value = "";
+    present();
+  });
+  // 選択を取り消した(ファイル選択を閉じた)ときは、元の選択に戻す
+  glbInput.addEventListener("cancel", () => { stagesel.value = stageChoice; });
 
   // ---- 自分のファイル ----
-  let revoke: (() => void) | null = null;
   $("local-cancel").addEventListener("click", () => { dlg.close(); sel.value = current || sel.options[0]?.value || ""; });
   dlg.addEventListener("cancel", () => { sel.value = current || sel.options[0]?.value || ""; });
   $("local-form").addEventListener("submit", async (ev) => {
@@ -121,20 +156,22 @@ const toggles = ["material", "bloom", "ao", "shadow", "edge", "physics", "camera
       const modelFolder = Array.from($<HTMLInputElement>("f-model").files ?? []);
       if (!modelFolder.some((f) => /\.pmx$/i.test(f.name))) throw new Error(i18n.local.needModel);
       const sid = $<HTMLSelectElement>("f-stage").value;
+      const glb = one("f-glb");
       revoke?.();
       const made = songFromLocalFiles(
         { modelFolder, motion: one("f-motion")!, camera: one("f-camera"), audio: one("f-audio")!, video: one("f-video") },
-        { stage: sid ? { glb: stageGlb(sid), unitScale: 12.5 } : null },
+        { stage: glb ? { glb: URL.createObjectURL(glb), unitScale: 12.5 } : sid ? { glb: stageGlb(sid), unitScale: 12.5, palette: sid === "cyber-stage" ? CYBER_PALETTE : undefined } : null },
       );
       revoke = made.revoke;
-      current = MY;
+      current = MY; base = made.song; stageChoice = ""; stagesel.value = "";
       dlg.close();
-      bar.hidden = true;
-      stage.removeAttribute("src");
-      await stage.load(made.song);
+      await present();
     } catch (e) { err.textContent = e instanceof Error ? e.message : String(e); }
   });
-  stage.addEventListener("mmd-error", (e) => { if (current === MY) { $("local-err").textContent = (e as CustomEvent<{ message: string }>).detail.message; dlg.showModal(); } });
+  stage.addEventListener("mmd-error", (e) => {
+    const msg = (e as CustomEvent<{ message: string }>).detail.message;
+    if (current === MY) { $("local-err").textContent = msg; dlg.showModal(); }
+  });
 
   // ---- UI を隠す / 全画面 ----
   // 「UI を隠す」: すぐに消えて、そのまま。右上の小さなボタン(または U キー)で戻す。

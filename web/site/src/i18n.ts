@@ -17,19 +17,19 @@ export interface Copy {
   needs: { title: string; rows: Rows };
   footer: { license: string; assets: string };
   player: {
-    title: string; fullscreen: string; exitFullscreen: string; hideUi: string; showUi: string; back: string; play: string; pause: string; restart: string; preset: string; presets: Record<string, string>; controls: string;
+    title: string; stage: string; stageSong: string; stageNone: string; stageCustom: string; stageHint: string; fullscreen: string; exitFullscreen: string; hideUi: string; showUi: string; back: string; play: string; pause: string; restart: string; preset: string; presets: Record<string, string>; controls: string;
     toggles: Record<string, string>; haze: string; keys: string; loadingSong: string; songs: string; mySong: string; files: string; local: string;
     notFound: string;
   };
   local: {
-    title: string; lead: string; model: string; modelHint: string; motion: string; camera: string; audio: string; video: string; stage: string; stageNone: string;
+    title: string; lead: string; model: string; modelHint: string; motion: string; camera: string; audio: string; video: string; stage: string; stageNone: string; glb: string;
     stages: Record<string, string>; submit: string; cancel: string; optional: string; needModel: string;
   };
   pg: {
     title: string; lead: string; tabs: Record<"song" | "look" | "info" | "embed", string>; songLabel: string; manifest: string; apply: string; reset: string; applied: string;
     invalid: string; audioOffset: string; videoOffset: string; seconds: string; stats: string; fps: string; frame: string; physics: string; model: string;
     verts: string; tris: string; mats: string; loadTime: string; materials: string; missing: string; none: string; embedTitle: string; embedLead: string; copy: string; copied: string;
-    baseNote: string;
+    baseNote: string; mine: string; mineLead: string; fromUrl: string; fromUrlHint: string; urlLoad: string; urlBad: string;
   };
 }
 
@@ -106,14 +106,14 @@ export const copy: Record<Lang, Copy> = {
     },
     footer: { license: FOOT, assets: "モデル・モーション・音源の権利は、それぞれの配布元に帰属します。" },
     player: {
-      title: "再生", fullscreen: "全画面", exitFullscreen: "全画面を終了", hideUi: "UI を隠す", showUi: "UI を表示", back: "ホーム", play: "再生", pause: "一時停止", restart: "最初から", preset: "見た目", presets: { "mmd-classic": "クラシック", toon: "トゥーン", photoreal: "フォトリアル", live: "ライブ" }, controls: "再生の操作",
+      title: "再生", stage: "ステージ", stageSong: "曲の設定", stageNone: "なし", stageCustom: "自分の GLB…", stageHint: "GLB は、1 メートル = 1 単位で作ってください(自動で MMD の大きさにそろえます)。", fullscreen: "全画面", exitFullscreen: "全画面を終了", hideUi: "UI を隠す", showUi: "UI を表示", back: "ホーム", play: "再生", pause: "一時停止", restart: "最初から", preset: "見た目", presets: { "mmd-classic": "クラシック", toon: "トゥーン", photoreal: "フォトリアル", live: "ライブ" }, controls: "再生の操作",
       toggles: { material: "質感", bloom: "ブルーム", ao: "AO", shadow: "影", edge: "輪郭", physics: "物理", camera: "カメラ", haze: "霧" },
       haze: "霧", keys: "Space 再生 · F 全画面 · U UI を隠す · 1–4 見た目 · ドラッグで回転", loadingSong: "曲の設定を読み込み中…", songs: "曲", mySong: "自分のファイル…", files: "ファイル", local: "自分のファイル",
       notFound: "この曲の素材が見つかりません。",
     },
     local: {
       title: "自分のファイルで再生", lead: "ファイルはこのブラウザの中だけで使われ、どこにも送信されません。", model: "モデルのフォルダ", modelHint: "PMX とテクスチャが入ったフォルダ", motion: "モーション(.vmd)",
-      camera: "カメラ(.vmd)", audio: "音源", video: "背景動画", stage: "ステージ", stageNone: "なし",
+      camera: "カメラ(.vmd)", audio: "音源", video: "背景動画", stage: "ステージ", stageNone: "なし", glb: "自分のステージ(.glb)",
       stages: { "live-arena": "ライブアリーナ(映像 1 面)", "triple-screen": "トリプルスクリーン(映像 3 面)", "cyber-stage": "サイバーステージ(映像なし)" },
       submit: "読み込む", cancel: "キャンセル", optional: "任意", needModel: "フォルダの中に、.pmx が見つかりません。",
     },
@@ -122,7 +122,7 @@ export const copy: Record<Lang, Copy> = {
       tabs: { song: "曲", look: "見た目", info: "情報", embed: "埋め込み" }, songLabel: "曲", manifest: "曲の設定(song.json)", apply: "適用", reset: "元に戻す", applied: "適用しました。",
       invalid: "設定に問題があります", audioOffset: "音とモーションのずれ", videoOffset: "背景動画のずれ", seconds: "秒", stats: "統計", fps: "フレームレート", frame: "フレーム", physics: "物理の計算", model: "モデル",
       verts: "頂点", tris: "三角形", mats: "材質", loadTime: "読み込み", materials: "材質の分類", missing: "見つからないテクスチャ", none: "なし", embedTitle: "埋め込みコード", embedLead: "今の曲の設定を、そのまま自分のページに置けます。",
-      copy: "コピー", copied: "コピーしました", baseNote: "パスは、この曲の song.json のある場所からの相対パスです。",
+      copy: "コピー", copied: "コピーしました", baseNote: "パスは、この曲の song.json のある場所からの相対パスです。", mine: "自分のファイルで再生", mineLead: "手元のモデル・モーション・音源を選びます(送信されません)。", fromUrl: "song.json の URL", fromUrlHint: "公開されている song.json を、URL で読み込みます(配信側が CORS を許可している必要があります)。", urlLoad: "読み込む", urlBad: "URL を読み込めませんでした",
     },
   },
   en: {
@@ -195,14 +195,14 @@ export const copy: Record<Lang, Copy> = {
     },
     footer: { license: FOOT, assets: "Rights to models, motions and music belong to their respective authors." },
     player: {
-      title: "Player", fullscreen: "Full screen", exitFullscreen: "Exit full screen", hideUi: "Hide UI", showUi: "Show UI", back: "Home", play: "Play", pause: "Pause", restart: "Restart", preset: "Look", presets: { "mmd-classic": "Classic", toon: "Toon", photoreal: "Photoreal", live: "Live" }, controls: "Playback controls",
+      title: "Player", stage: "Stage", stageSong: "Song default", stageNone: "None", stageCustom: "My GLB…", stageHint: "Build the GLB at 1 unit = 1 meter (it is scaled to MMD size automatically).", fullscreen: "Full screen", exitFullscreen: "Exit full screen", hideUi: "Hide UI", showUi: "Show UI", back: "Home", play: "Play", pause: "Pause", restart: "Restart", preset: "Look", presets: { "mmd-classic": "Classic", toon: "Toon", photoreal: "Photoreal", live: "Live" }, controls: "Playback controls",
       toggles: { material: "Material", bloom: "Bloom", ao: "AO", shadow: "Shadow", edge: "Outline", physics: "Physics", camera: "Camera", haze: "Haze" },
       haze: "Haze", keys: "Space play · F full screen · U hide UI · 1–4 look · drag to orbit", loadingSong: "Loading the song…", songs: "Songs", mySong: "My files…", files: "Files", local: "My files",
       notFound: "The assets for this song were not found.",
     },
     local: {
       title: "Play your own files", lead: "Files are used only inside this browser and are never uploaded.", model: "Model folder", modelHint: "A folder with the PMX and its textures", motion: "Motion (.vmd)",
-      camera: "Camera (.vmd)", audio: "Audio", video: "Background video", stage: "Stage", stageNone: "None",
+      camera: "Camera (.vmd)", audio: "Audio", video: "Background video", stage: "Stage", stageNone: "None", glb: "Your own stage (.glb)",
       stages: { "live-arena": "Live arena (one screen)", "triple-screen": "Triple screen (three screens)", "cyber-stage": "Cyber stage (no video)" },
       submit: "Load", cancel: "Cancel", optional: "Optional", needModel: "No .pmx was found in the folder.",
     },
@@ -211,7 +211,7 @@ export const copy: Record<Lang, Copy> = {
       tabs: { song: "Song", look: "Look", info: "Info", embed: "Embed" }, songLabel: "Song", manifest: "Song settings (song.json)", apply: "Apply", reset: "Reset", applied: "Applied.",
       invalid: "There is a problem with the settings", audioOffset: "Audio / motion offset", videoOffset: "Background video offset", seconds: "s", stats: "Stats", fps: "Frame rate", frame: "Frame", physics: "Physics time", model: "Model",
       verts: "Vertices", tris: "Triangles", mats: "Materials", loadTime: "Load time", materials: "Material classification", missing: "Missing textures", none: "None", embedTitle: "Embed code", embedLead: "Drop the current song settings straight into your own page.",
-      copy: "Copy", copied: "Copied", baseNote: "Paths are relative to this song's song.json.",
+      copy: "Copy", copied: "Copied", baseNote: "Paths are relative to this song's song.json.", mine: "Play your own files", mineLead: "Pick a model, motion and audio from your device (nothing is uploaded).", fromUrl: "song.json URL", fromUrlHint: "Load a published song.json by URL (the host must allow CORS).", urlLoad: "Load", urlBad: "Could not load that URL",
     },
   },
 };

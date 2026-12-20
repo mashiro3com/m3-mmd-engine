@@ -80,3 +80,6 @@ dialog.sheet::backdrop { background: oklch(8% 0.02 320 / 0.6); -webkit-backdrop-
 .shell.idle .ui-pill { opacity: 0; pointer-events: none; }
 .shell.idle { cursor: none; }
 .shell:fullscreen { background: #000; }
+.stagesel { flex: 0 1 220px; }
+@media (max-width: 760px) { .topbar { flex-wrap: wrap; } .songsel, .stagesel { flex: 1 1 140px; max-width: none; } }
+.field .range-row input[type="url"] { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--rule-2); background: var(--paper-2); font-weight: 400; }
