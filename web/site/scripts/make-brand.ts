@@ -59,6 +59,9 @@ writeFileSync(join(pub, "favicon.ico"), Buffer.concat([head, ico48]));
 
 // ---- OG カード 1200 × 630 ----
 const W = 1200, H = 630;
+// 右側に、MMD で描いた写真(public/hero-bg.jpg)。左の端は背景の色へだんだん消える
+const photo = await sharp(join(pub, "hero-bg.jpg")).extract({ left: 0, top: 40, width: 1100, height: 1100 }).resize(H, H).jpeg({ quality: 86, mozjpeg: true }).toBuffer();
+const PX = W - H; // 写真の左端
 const og = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b1220"/><stop offset="1" stop-color="#2d1a33"/></linearGradient>
@@ -68,10 +71,8 @@ const og = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" v
     <radialGradient id="pool" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd3e8" stop-opacity=".55"/><stop offset="1" stop-color="#ff8fc2" stop-opacity="0"/></radialGradient>
   </defs>
   <rect width="${W}" height="${H}" fill="url(#bg)"/>
-  <polygon points="780,0 900,0 1010,560 700,560" fill="url(#b1)"/>
-  <polygon points="1010,0 1130,0 1180,560 900,560" fill="url(#b2)"/>
-  <polygon points="620,0 700,0 760,560 560,560" fill="url(#b3)"/>
-  <ellipse cx="920" cy="570" rx="330" ry="46" fill="url(#pool)"/>
+  <defs><linearGradient id="fade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000"/><stop offset=".42" stop-color="#fff"/></linearGradient><mask id="m"><rect x="${PX}" y="0" width="${H}" height="${H}" fill="url(#fade)"/></mask></defs>
+  <image href="data:image/jpeg;base64,${photo.toString("base64")}" x="${PX}" y="0" width="${H}" height="${H}" mask="url(#m)"/>
   <image href="data:image/svg+xml;base64,${Buffer.from(iconSvg(128, true)).toString("base64")}" x="88" y="84" width="72" height="72"/>
   ${textPath(bold, "m3-mmd-engine", 180, 134, 44, "#ff8fc2")}
   ${textPath(bold, "ブラウザで、", 88, 312, 104, "#fbf2f6")}

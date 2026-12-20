@@ -25,18 +25,28 @@
 
 /* ---- ヒーロー: ステージのビームが、このサイトの署名 ---- */
 .hero { position: relative; overflow: clip; padding: var(--space-8) 0 var(--space-7); }
-/* 背景: MMD で描いた写真。キャラクターが、コードのカードの右(コンテナの外)に見えるように置く。左は紙の色に溶かして、文字を読みやすく保つ */
+/* 背景: MMD で描いた写真。文字とコードのカードの「後ろ」に敷く。
+   - 狭い画面では、右端に寄せる。広い画面では、画面の端ではなくコンテンツ(最大幅 1120px)の右寄りに置いて、端に行き過ぎないようにする。
+   - 四辺とも、だんだん消える(切れ目が見えない)。 */
 .hero-bg { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.hero-bg::before { content: ""; position: absolute; top: 0; bottom: 0; left: calc(50% + 330px); width: 900px; background: url("/hero-bg.jpg") 50% 14% / auto 135% no-repeat; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 30%); mask-image: linear-gradient(90deg, transparent 0, #000 30%); }
+.hero-bg::before {
+  content: ""; position: absolute; top: 0; bottom: 0;
+  right: max(0px, calc(50% - 600px)); width: min(560px, 74%);
+  background: url("/hero-bg.jpg") center top / cover no-repeat;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 34%, #000 78%, transparent 100%), linear-gradient(180deg, transparent 0, #000 16%, #000 62%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent 0, #000 34%, #000 78%, transparent 100%), linear-gradient(180deg, transparent 0, #000 16%, #000 62%, transparent 100%);
+  mask-composite: intersect;
+}
 .hero-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 62%, var(--paper) 100%); }
-.hero-grid { position: relative; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: var(--space-7); align-items: center; }
+.hero-grid { min-height: clamp(400px, 40vw, 540px); position: relative; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: var(--space-7); align-items: center; }
 .eyebrow { color: var(--accent-text); font-weight: 700; font-size: var(--text-sm); letter-spacing: 0.04em; margin-bottom: var(--space-3); }
 .hero h1 { font-size: var(--text-display); line-height: 1.12; font-weight: 700; letter-spacing: -0.02em; margin-bottom: var(--space-5); }
 .hero h1 span { display: block; }
 .lead { font-size: clamp(1.0625rem, 0.4vw + 1rem, 1.3125rem); color: var(--ink-2); max-width: 36rem; }
 .cta { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-6); }
 .note { margin-top: var(--space-4); color: var(--muted); font-size: var(--text-xs); }
-.window { background: var(--code-bg); border: 1px solid var(--glass-edge); border-radius: var(--radius-l); box-shadow: var(--shadow); overflow: hidden; }
+.window { background: color-mix(in oklab, var(--code-bg) 76%, transparent); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); border: 1px solid var(--glass-edge); border-radius: var(--radius-l); box-shadow: var(--shadow); overflow: hidden; }
 .window-bar { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid oklch(95% 0.012 330 / 0.1); color: var(--code-muted); font-size: var(--text-xs); }
 .dots { display: flex; gap: 6px; } .dots i { width: 10px; height: 10px; border-radius: 50%; background: oklch(95% 0.012 330 / 0.22); }
 .window pre, .code pre { margin: 0; padding: var(--space-4) var(--space-5); overflow-x: auto; color: var(--code-ink); font-family: var(--font-mono); font-size: 0.875rem; line-height: 1.7; font-feature-settings: normal; tab-size: 2; }
@@ -44,7 +54,8 @@
 .player-chip { display: flex; align-items: center; gap: 12px; margin: 0 var(--space-4) var(--space-4); padding: 10px 14px; border-radius: 18px; background: oklch(95% 0.012 330 / 0.1); border: 1px solid oklch(95% 0.012 330 / 0.14); color: var(--code-ink); font-size: var(--text-xs); }
 .player-chip b { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: 12px; }
 .player-chip i { flex: 1; height: 4px; border-radius: 4px; background: oklch(95% 0.012 330 / 0.2); position: relative; } .player-chip i::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 38%; border-radius: 4px; background: var(--accent); }
-@media (max-width: 900px) { .hero-grid { grid-template-columns: 1fr; gap: var(--space-6); } .hero { padding-top: var(--space-7); } .hero-bg::before { left: 0; width: 100%; opacity: .32; -webkit-mask-image: none; mask-image: none; background-position: 70% 14%; } }
+@media (min-width: 901px) { .hero-grid .window { align-self: end; } }
+@media (max-width: 900px) { .hero-grid { min-height: 0; grid-template-columns: 1fr; gap: var(--space-6); } .hero { padding-top: var(--space-7); } .hero-bg::before { opacity: .4; width: 100%; right: 0; background-position: 70% top; background-size: cover; } }
 
 /* ---- 各セクション ---- */
 section.block { padding: var(--space-8) 0 0; }
