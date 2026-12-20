@@ -11,7 +11,6 @@ export interface Copy {
   nav: { features: string; demo: string; playground: string; language: string; skip: string; home: string; primary: string; github: string };
   hero: { eyebrow: string; title: string; lead: string; primary: string; secondary: string; note: string; windowLabel: string };
   features: { title: string; lead: string; items: { id: string; title: string; body: string }[] };
-  demo: { title: string; lead: string; play: string; stage: string; noStage: string; video: string; camera: string; empty: string; emptyCta: string; loading: string };
   start: { title: string; lead: string; steps: { title: string; body: string; code: string }[]; copy: string; copied: string };
   works: { title: string; lead: string; rows: Rows };
   needs: { title: string; rows: Rows };
@@ -62,18 +61,6 @@ export const copy: Record<Lang, Copy> = {
         { id: "element", title: "HTML 要素として", body: "<mmd-stage> は標準の Web Component です。フレームワークを選ばず、属性とイベントだけで操作できます。" },
         { id: "local", title: "ファイルは手元のまま", body: "自分のモデルやモーションを選んで再生できます。ファイルはブラウザの中だけで使われ、送信されません。" },
       ],
-    },
-    demo: {
-      title: "デモ曲",
-      lead: "曲ごとに、モデル・モーション・ステージの割り当てが JSON にまとまっています。",
-      play: "再生",
-      stage: "ステージあり",
-      noStage: "ステージなし",
-      video: "背景動画",
-      camera: "カメラモーション",
-      empty: "このサイトでは、デモ曲の素材を配信していません。",
-      emptyCta: "プレイグラウンドで、自分のファイルを使う",
-      loading: "読み込み中…",
     },
     start: {
       title: "3 ステップで、動かす。",
@@ -151,18 +138,6 @@ export const copy: Record<Lang, Copy> = {
         { id: "element", title: "As an HTML element", body: "<mmd-stage> is a standard Web Component. Use it with any framework through attributes and events." },
         { id: "local", title: "Your files stay yours", body: "Play your own models and motions. Files are used only inside the browser and never uploaded." },
       ],
-    },
-    demo: {
-      title: "Demo songs",
-      lead: "Each song keeps its model, motion and stage assignment in one JSON file.",
-      play: "Play",
-      stage: "With stage",
-      noStage: "No stage",
-      video: "Background video",
-      camera: "Camera motion",
-      empty: "This site does not host the demo assets.",
-      emptyCta: "Use your own files in the playground",
-      loading: "Loading…",
     },
     start: {
       title: "Up and running in three steps.",

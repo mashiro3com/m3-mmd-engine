@@ -25,14 +25,10 @@
 
 /* ---- ヒーロー: ステージのビームが、このサイトの署名 ---- */
 .hero { position: relative; overflow: clip; padding: var(--space-8) 0 var(--space-7); }
-.beams { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.beam { position: absolute; top: -10%; width: 34vmax; height: 120%; transform-origin: 50% 0; filter: blur(2px); opacity: 0.55; animation: sway 16s ease-in-out infinite alternate; }
-.beam::before { content: ""; position: absolute; inset: 0; clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); background: linear-gradient(to bottom, var(--c), transparent 82%); }
-.beam.b1 { --c: oklch(72% 0.15 350 / 0.9); right: 18%; animation-delay: -2s; }
-.beam.b2 { --c: oklch(78% 0.12 215 / 0.8); right: -4%; animation-delay: -7s; animation-duration: 19s; }
-.beam.b3 { --c: oklch(74% 0.14 295 / 0.8); right: 38%; animation-delay: -11s; animation-duration: 22s; opacity: 0.4; }
-@media (prefers-color-scheme: light) { .beam { opacity: 0.32; mix-blend-mode: multiply; } .beam.b3 { opacity: 0.22; } }
-@keyframes sway { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+/* 背景: MMD で描いた写真。キャラクターが、コードのカードの右(コンテナの外)に見えるように置く。左は紙の色に溶かして、文字を読みやすく保つ */
+.hero-bg { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.hero-bg::before { content: ""; position: absolute; top: 0; bottom: 0; left: calc(50% + 330px); width: 900px; background: url("/hero-bg.jpg") 50% 14% / auto 135% no-repeat; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 30%); mask-image: linear-gradient(90deg, transparent 0, #000 30%); }
+.hero-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 62%, var(--paper) 100%); }
 .hero-grid { position: relative; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: var(--space-7); align-items: center; }
 .eyebrow { color: var(--accent-text); font-weight: 700; font-size: var(--text-sm); letter-spacing: 0.04em; margin-bottom: var(--space-3); }
 .hero h1 { font-size: var(--text-display); line-height: 1.12; font-weight: 700; letter-spacing: -0.02em; margin-bottom: var(--space-5); }
@@ -48,7 +44,7 @@
 .player-chip { display: flex; align-items: center; gap: 12px; margin: 0 var(--space-4) var(--space-4); padding: 10px 14px; border-radius: 18px; background: oklch(95% 0.012 330 / 0.1); border: 1px solid oklch(95% 0.012 330 / 0.14); color: var(--code-ink); font-size: var(--text-xs); }
 .player-chip b { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: 12px; }
 .player-chip i { flex: 1; height: 4px; border-radius: 4px; background: oklch(95% 0.012 330 / 0.2); position: relative; } .player-chip i::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 38%; border-radius: 4px; background: var(--accent); }
-@media (max-width: 900px) { .hero-grid { grid-template-columns: 1fr; gap: var(--space-6); } .hero { padding-top: var(--space-7); } .beam.b3 { display: none; } }
+@media (max-width: 900px) { .hero-grid { grid-template-columns: 1fr; gap: var(--space-6); } .hero { padding-top: var(--space-7); } .hero-bg::before { left: 0; width: 100%; opacity: .32; -webkit-mask-image: none; mask-image: none; background-position: 70% 14%; } }
 
 /* ---- 各セクション ---- */
 section.block { padding: var(--space-8) 0 0; }
@@ -88,3 +84,4 @@ section.block { padding: var(--space-8) 0 0; }
 .footer { margin-top: var(--space-9); padding: var(--space-6) 0 var(--space-8); border-top: 1px solid var(--rule); color: var(--muted); font-size: var(--text-xs); }
 .footer .wrap { display: grid; gap: 6px; }
 .footer a { color: var(--ink-2); }
+

@@ -1,6 +1,6 @@
 ---
 import Icon from "./Icon.astro";
-import { NPM, REPO, SONG_BASE } from "../config";
+import { NPM, REPO } from "../config";
 import { copy, pathFor, type Lang } from "../i18n";
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -9,7 +9,7 @@ const [h1a, h1b] = t.hero.title.split("|");
 ---
 <main id="main">
   <section class="hero" aria-labelledby="hero-h">
-    <div class="beams" aria-hidden="true"><i class="beam b1"></i><i class="beam b2"></i><i class="beam b3"></i></div>
+    <div class="hero-bg" aria-hidden="true"></div>
     <div class="wrap hero-grid">
       <div>
         <p class="eyebrow">{t.hero.eyebrow}</p>
@@ -45,12 +45,6 @@ const [h1a, h1b] = t.hero.title.split("|");
       </ul>
     </section>
 
-    <section class="block" id="demo" aria-labelledby="demo-h">
-      <div class="sec-head"><h2 id="demo-h">{t.demo.title}</h2><p>{t.demo.lead}</p></div>
-      <div id="songs" class="songs" aria-live="polite" data-base={SONG_BASE} data-play={pathFor(lang, "play/")}><p class="muted">{t.demo.loading}</p></div>
-      <script type="application/json" id="demo-i18n" set:html={JSON.stringify({ ...t.demo, playground: pathFor(lang, "playground/") })} />
-    </section>
-
     <section class="block" id="start" aria-labelledby="start-h">
       <div class="sec-head"><h2 id="start-h">{t.start.title}</h2><p>{t.start.lead}</p></div>
       <ol class="steps">
@@ -83,27 +77,6 @@ const [h1a, h1b] = t.hero.title.split("|");
 </footer>
 
 <script>
-  // デモ曲のカード。素材は別の場所に置くので、ここでは JSON だけを読む(エンジンは読み込まない)
-  const box = document.getElementById("songs")!;
-  const i18n = JSON.parse(document.getElementById("demo-i18n")!.textContent!);
-  const base = new URL(box.dataset.base!, location.href).href;
-  const play = box.dataset.play!;
-  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
-  const css = (c: number[]) => `rgb(${c.map((v) => Math.round(Math.min(1, v) * 255)).join(",")})`;
-  try {
-    const idx = await (await fetch(base + "index.json")).json();
-    const songs = (await Promise.all((idx.songs as string[]).map((id) => fetch(`${base}${encodeURIComponent(id)}/song.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null)))).filter(Boolean);
-    if (!songs.length) throw new Error("none");
-    box.innerHTML = songs.map((s: any) => {
-      const p: number[][] = s.palette;
-      const bg = `radial-gradient(120% 90% at 20% 0%, ${css(p[0]!)}, transparent 60%), radial-gradient(110% 90% at 85% 10%, ${css(p[1] ?? p[0]!)}, transparent 62%), linear-gradient(160deg, oklch(24% 0.05 320), oklch(14% 0.03 320))`;
-      const meta = [s.stage ? i18n.stage : i18n.noStage, s.video ? i18n.video : "", s.camera ? i18n.camera : ""].filter(Boolean).join(" · ");
-      return `<a class="song" href="${play}?song=${encodeURIComponent(s.id)}"><div class="poster" style="--bg:${esc(bg)}"></div><div class="song-body"><div class="song-title">${esc(s.title)}</div><div class="song-meta">${esc(meta)}</div><div class="song-go">${esc(i18n.play)} →</div></div></a>`;
-    }).join("");
-  } catch {
-    box.innerHTML = `<div class="empty"><p>${esc(i18n.empty)}</p><p><a href="${i18n.playground}">${esc(i18n.emptyCta)}</a></p></div>`;
-  }
-
   // コードのコピー
   document.querySelectorAll<HTMLButtonElement>(".copy").forEach((b) =>
     b.addEventListener("click", async () => {
