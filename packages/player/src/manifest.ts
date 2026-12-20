@@ -21,6 +21,8 @@ export interface SongManifest {
   videoShift?: { left: number; right: number };
   /** 動画の再生位置 = 曲の時刻 + videoOffset(秒) */
   videoOffset?: number;
+  /** モーションの位置 = 音の時刻 + audioOffset(秒)。モーションが音より遅れて見えるときは、プラスにする */
+  audioOffset?: number;
   /** 照明の色(RGB 0..1)。4 色まで */
   palette: Rgb[];
   /** ステージ(GLB)。null / 省略でステージなし */
@@ -41,6 +43,8 @@ export interface ResolvedSong {
   videos: { left?: string; center?: string; right?: string };
   videoShift: { left: number; right: number };
   videoOffset: number;
+  /** モーションの位置 = 音の時刻 + audioOffset(秒) */
+  audioOffset: number;
   palette: Rgb[];
   stage: { glb: string; unitScale: number; palette?: Rgb[] } | null;
   preset?: string;
@@ -64,6 +68,7 @@ export function parseManifest(json: unknown): SongManifest {
   if (!isPalette(m.palette)) throw new ManifestError("manifest.palette: [r,g,b] を 1〜4 色(各 0..4)で指定してください");
   for (const k of ["camera", "video"] as const) if (m[k] != null && !isStr(m[k])) throw new ManifestError(`manifest.${k}: 文字列か null です`);
   if (m.videoOffset != null && typeof m.videoOffset !== "number") throw new ManifestError("manifest.videoOffset: 数値が必要です");
+  if (m.audioOffset != null && typeof m.audioOffset !== "number") throw new ManifestError("manifest.audioOffset: 数値が必要です");
   const st = m.stage as { glb?: unknown; unitScale?: unknown; palette?: unknown } | null | undefined;
   if (st != null) {
     if (!isStr(st.glb)) throw new ManifestError("manifest.stage.glb: 文字列が必要です");
@@ -90,6 +95,7 @@ export function resolveManifest(m: SongManifest, manifestUrl: string): ResolvedS
     videos,
     videoShift: m.videoShift ?? { left: 0, right: 0 },
     videoOffset: m.videoOffset ?? 0,
+    audioOffset: m.audioOffset ?? 0,
     palette: m.palette,
     stage: m.stage ? { glb: abs(m.stage.glb), unitScale: m.stage.unitScale ?? 12.5, palette: m.stage.palette } : null,
     preset: m.preset,

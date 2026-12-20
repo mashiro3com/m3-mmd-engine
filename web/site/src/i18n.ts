@@ -29,7 +29,7 @@ export interface Copy {
     title: string; lead: string; tabs: Record<"song" | "look" | "info" | "embed", string>; songLabel: string; manifest: string; apply: string; reset: string; applied: string;
     invalid: string; audioOffset: string; videoOffset: string; seconds: string; stats: string; fps: string; frame: string; physics: string; model: string;
     verts: string; tris: string; mats: string; loadTime: string; materials: string; missing: string; none: string; embedTitle: string; embedLead: string; copy: string; copied: string;
-    baseNote: string; mine: string; mineLead: string; fromUrl: string; fromUrlHint: string; urlLoad: string; urlBad: string;
+    baseNote: string; writeBack: string; writeBackHint: string; mine: string; mineLead: string; fromUrl: string; fromUrlHint: string; urlLoad: string; urlBad: string;
   };
 }
 
@@ -122,7 +122,7 @@ export const copy: Record<Lang, Copy> = {
       tabs: { song: "曲", look: "見た目", info: "情報", embed: "埋め込み" }, songLabel: "曲", manifest: "曲の設定(song.json)", apply: "適用", reset: "元に戻す", applied: "適用しました。",
       invalid: "設定に問題があります", audioOffset: "音とモーションのずれ", videoOffset: "背景動画のずれ", seconds: "秒", stats: "統計", fps: "フレームレート", frame: "フレーム", physics: "物理の計算", model: "モデル",
       verts: "頂点", tris: "三角形", mats: "材質", loadTime: "読み込み", materials: "材質の分類", missing: "見つからないテクスチャ", none: "なし", embedTitle: "埋め込みコード", embedLead: "今の曲の設定を、そのまま自分のページに置けます。",
-      copy: "コピー", copied: "コピーしました", baseNote: "パスは、この曲の song.json のある場所からの相対パスです。", mine: "自分のファイルで再生", mineLead: "手元のモデル・モーション・音源を選びます(送信されません)。", fromUrl: "song.json の URL", fromUrlHint: "公開されている song.json を、URL で読み込みます(配信側が CORS を許可している必要があります)。", urlLoad: "読み込む", urlBad: "URL を読み込めませんでした",
+      copy: "コピー", copied: "コピーしました", baseNote: "パスは、この曲の song.json のある場所からの相対パスです。", writeBack: "曲の設定に書き込む", writeBackHint: "ずれの値を、曲の JSON(audioOffset / videoOffset)に書き込みます。", mine: "自分のファイルで再生", mineLead: "手元のモデル・モーション・音源を選びます(送信されません)。", fromUrl: "song.json の URL", fromUrlHint: "公開されている song.json を、URL で読み込みます(配信側が CORS を許可している必要があります)。", urlLoad: "読み込む", urlBad: "URL を読み込めませんでした",
     },
   },
   en: {
@@ -211,7 +211,7 @@ export const copy: Record<Lang, Copy> = {
       tabs: { song: "Song", look: "Look", info: "Info", embed: "Embed" }, songLabel: "Song", manifest: "Song settings (song.json)", apply: "Apply", reset: "Reset", applied: "Applied.",
       invalid: "There is a problem with the settings", audioOffset: "Audio / motion offset", videoOffset: "Background video offset", seconds: "s", stats: "Stats", fps: "Frame rate", frame: "Frame", physics: "Physics time", model: "Model",
       verts: "Vertices", tris: "Triangles", mats: "Materials", loadTime: "Load time", materials: "Material classification", missing: "Missing textures", none: "None", embedTitle: "Embed code", embedLead: "Drop the current song settings straight into your own page.",
-      copy: "Copy", copied: "Copied", baseNote: "Paths are relative to this song's song.json.", mine: "Play your own files", mineLead: "Pick a model, motion and audio from your device (nothing is uploaded).", fromUrl: "song.json URL", fromUrlHint: "Load a published song.json by URL (the host must allow CORS).", urlLoad: "Load", urlBad: "Could not load that URL",
+      copy: "Copy", copied: "Copied", baseNote: "Paths are relative to this song's song.json.", writeBack: "Write to song settings", writeBackHint: "Writes the offsets into the song JSON (audioOffset / videoOffset).", mine: "Play your own files", mineLead: "Pick a model, motion and audio from your device (nothing is uploaded).", fromUrl: "song.json URL", fromUrlHint: "Load a published song.json by URL (the host must allow CORS).", urlLoad: "Load", urlBad: "Could not load that URL",
     },
   },
 };

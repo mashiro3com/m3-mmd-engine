@@ -2,6 +2,7 @@
 
 ## 0.2.0
 - `song.json` の `motion` を配列にできるようにした(本体・表情・リップが別ファイルのモーションを、後ろのファイルが前を上書きする形でまとめて読む)。`mergeMotions()` を `m3-mmd-engine/mmd` に追加。
+- `song.json` に `audioOffset`(モーションと音のずれ・秒)を追加。
 - `MmdPlayer` に `setHaze()` / `setAudioOffset()` / `setVideoOffset()` を追加(プレイグラウンドのスライダー用)。
 - 画面に出す文言(読み込み中・クリックで再生など)を日本語 / English に対応(`lang` 属性か `<html lang>` で選ぶ)。
 - 布の織り目の濃淡(micro)を弱めた(0.16 → 0.10)。

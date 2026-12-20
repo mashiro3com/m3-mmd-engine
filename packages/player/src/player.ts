@@ -127,6 +127,7 @@ export class MmdPlayer {
   }
 
   static async create(canvas: HTMLCanvasElement, song: ResolvedSong, opts: PlayerOptions = {}): Promise<MmdPlayer> {
+    opts = { ...opts, audioOffset: opts.audioOffset ?? song.audioOffset };
     const progress = opts.onProgress ?? (() => {});
     const m = messages(opts.lang ?? (typeof document !== "undefined" ? document.documentElement.lang : undefined));
     progress(0.02, m.gpu);

@@ -61,6 +61,7 @@ export function songFromLocalFiles(
     videos: {},
     videoShift: { left: 0, right: 0 },
     videoOffset: 0,
+    audioOffset: 0,
     palette: opts.palette ?? [[0.2, 0.9, 1], [0.45, 0.5, 1], [1, 0.3, 0.9], [1, 0.85, 0.3]],
     stage: opts.stage ?? null,
   };
