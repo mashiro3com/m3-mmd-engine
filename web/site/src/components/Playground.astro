@@ -83,6 +83,8 @@ const toggles = ["material", "bloom", "ao", "shadow", "edge", "physics", "camera
   import { defineMmdStage, parseManifest, resolveManifest, songFromLocalFiles, type MmdPlayer, type MmdStageElement, type ToggleKey } from "m3-mmd-engine";
   import { CYBER_PALETTE, fetchSongList, readJson, songUrl, stageFor, stageGlb } from "../lib/client";
 
+  import { loadDemoMotion } from "../lib/demo-motion";
+
   defineMmdStage();
   const i18n = readJson<{ player: Record<string, any>; local: Record<string, any>; pg: Record<string, any> }>("i18n");
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -180,27 +182,33 @@ const toggles = ["material", "bloom", "ao", "shadow", "edge", "physics", "camera
   const setStatus = (msg: string, bad = false) => { status.textContent = msg; status.classList.toggle("bad", bad); };
   let original = "";
   let manifestBase = ""; // マニフェストの相対パスの基準(song.json の URL)
-  const loadManifestText = async (id: string) => {
-    manifestBase = songUrl(id);
-    const r = await fetch(manifestBase);
-    original = r.ok ? JSON.stringify(await r.json(), null, 2) : "";
-    ta.value = original;
-  };
+  let loadVersion = 0;
   const open = async (id: string) => {
     current = id; sel.value = id;
     const u = new URL(location.href); u.searchParams.set("song", id); history.replaceState(null, "", u);
-    await loadManifestText(id);
-    setStatus("");
-    stage.setAttribute("src", songUrl(id));
-    stage.getAttribute("src") === songUrl(id) && (player = null);
+    const version = ++loadVersion;
+    try {
+      const url = songUrl(id);
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const json = await r.json();
+      if (version !== loadVersion) return;
+      manifestBase = url;
+      original = JSON.stringify(json, null, 2);
+      ta.value = original;
+      setStatus("");
+      player = null;
+      await loadDemoMotion(stage, resolveManifest(parseManifest(JSON.parse(ta.value)), manifestBase), () => version === loadVersion);
+    } catch (e) { if (version === loadVersion) setStatus(String(e), true); }
   };
   $("b-apply").addEventListener("click", async () => {
     try {
       const m = parseManifest(JSON.parse(ta.value)); // 文法と項目を検証する
       const song = resolveManifest(m, manifestBase || location.href);
       revoke?.(); revoke = null;
-      await stage.load(song);
-      setStatus(i18n.pg.applied);
+      const version = ++loadVersion;
+      const loaded = await loadDemoMotion(stage, song, () => version === loadVersion);
+      if (loaded && version === loadVersion) setStatus(i18n.pg.applied);
     } catch (e) { setStatus(`${i18n.pg.invalid}: ${e instanceof Error ? e.message : String(e)}`, true); }
   });
   $("b-writeback").addEventListener("click", () => {
@@ -273,6 +281,7 @@ const toggles = ["material", "bloom", "ao", "shadow", "edge", "physics", "camera
       dlg.close();
       stage.removeAttribute("src");
       ta.value = JSON.stringify({ schema: 1, id: "local", title: made.song.title, note: "local files (not shareable)" }, null, 2);
+      ++loadVersion;
       await stage.load(made.song);
     } catch (e) { err.textContent = e instanceof Error ? e.message : String(e); }
   });
@@ -281,7 +290,10 @@ const toggles = ["material", "bloom", "ao", "shadow", "edge", "physics", "camera
   const renderEmbed = () => {
     const src = current && current !== MY ? new URL(songUrl(current)).pathname : "/song/my-song/song.json";
     const preset = player?.preset && player.preset !== "photoreal" ? ` preset="${player.preset}"` : "";
-    $("embed").textContent = `<mmd-stage src="${src}"${preset} keys\n  style="display:block;height:100vh"></mmd-stage>\n\n<script type="module">\n  import { defineMmdStage } from "m3-mmd-engine";\n  defineMmdStage();\n<\/script>`;
+    const compressed = /\.vmd\.gz"/i.test(original);
+    $("embed").textContent = compressed
+      ? `<mmd-stage id="demo"${preset} keys\n  style="display:block;height:100vh"></mmd-stage>\n\n<script type="module">\n  import { defineMmdStage, loadSong } from "m3-mmd-engine";\n  defineMmdStage();\n  const song = await loadSong(${JSON.stringify(src)});\n  const urls = [];\n  async function expand(url) {\n    if (!url || !new URL(url).pathname.endsWith(".vmd.gz")) return url;\n    const res = await fetch(url);\n    if (!res.ok) throw new Error("HTTP " + res.status);\n    const blob = await new Response(res.body.pipeThrough(new DecompressionStream("gzip"))).blob();\n    const result = URL.createObjectURL(blob);\n    urls.push(result);\n    return result;\n  }\n  try {\n    const motion = [];\n    for (const url of [song.motion].flat()) motion.push(await expand(url));\n    song.motion = motion;\n    song.camera = await expand(song.camera);\n    await document.getElementById("demo").load(song);\n  } finally {\n    urls.forEach(url => URL.revokeObjectURL(url));\n  }\n<\/script>`
+      : `<mmd-stage src="${src}"${preset} keys\n  style="display:block;height:100vh"></mmd-stage>\n\n<script type="module">\n  import { defineMmdStage } from "m3-mmd-engine";\n  defineMmdStage();\n<\/script>`;
   };
   $("b-copy").addEventListener("click", async () => {
     const b = $("b-copy"); const label = b.textContent;

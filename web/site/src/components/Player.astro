@@ -58,6 +58,8 @@ const toggles = ["material", "bloom", "ao", "shadow", "edge", "physics", "camera
   import { defineMmdStage, loadSong, songFromLocalFiles, type ResolvedSong, type MmdPlayer, type MmdStageElement, type ToggleKey } from "m3-mmd-engine";
   import { CYBER_PALETTE, fetchSongList, readJson, songUrl, stageFor, stageGlb } from "../lib/client";
 
+  import { loadDemoMotion } from "../lib/demo-motion";
+
   defineMmdStage();
   const i18n = readJson<{ player: Record<string, any>; local: Record<string, any> }>("i18n");
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -115,15 +117,22 @@ const toggles = ["material", "bloom", "ao", "shadow", "edge", "physics", "camera
   let stageChoice = "";
   let customGlb: string | null = null;
   let revoke: (() => void) | null = null;
+  let loadVersion = 0;
   const present = async () => {
     if (!base) return;
     bar.hidden = true;
-    await stage.load({ ...base, stage: stageFor(stageChoice, customGlb, base.stage) });
+    const version = ++loadVersion;
+    try {
+      await loadDemoMotion(stage, { ...base, stage: stageFor(stageChoice, customGlb, base.stage) }, () => version === loadVersion);
+    } catch (e) {
+      if (version === loadVersion) stage.dispatchEvent(new CustomEvent("mmd-error", { detail: { message: e instanceof Error ? e.message : String(e) } }));
+    }
   };
   const open = async (id: string) => {
     current = id; sel.value = id;
+    const version = ++loadVersion;
     const u = new URL(location.href); u.searchParams.set("song", id); history.replaceState(null, "", u);
-    try { base = await loadSong(songUrl(id)); } catch (e) { stage.dispatchEvent(new CustomEvent("mmd-error", { detail: { message: e instanceof Error ? e.message : String(e) } })); return; }
+    try { const song = await loadSong(songUrl(id)); if (version !== loadVersion) return; base = song; } catch (e) { stage.dispatchEvent(new CustomEvent("mmd-error", { detail: { message: e instanceof Error ? e.message : String(e) } })); return; }
     stageChoice = ""; stagesel.value = "";
     await present();
   };
