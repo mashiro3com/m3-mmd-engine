@@ -1,0 +1,7 @@
+---
+import Base from "../../layouts/Base.astro";
+import Player from "../../components/Player.astro";
+import "../../styles/play.css";
+import { copy } from "../../i18n";
+---
+<Base lang="en" page="play" chrome={false} title={`${copy.en.player.title} | m3-mmd-engine`}><main id="main"><Player lang="en" /></main></Base>

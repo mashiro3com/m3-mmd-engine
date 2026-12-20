@@ -1,0 +1,182 @@
+---
+import LocalSheet from "./LocalSheet.astro";
+import { copy, pathFor, type Lang } from "../i18n";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = copy[lang];
+const p = t.player;
+const presets = ["mmd-classic", "toon", "photoreal", "live"];
+const toggles = ["material", "bloom", "ao", "shadow", "edge", "physics", "camera"];
+---
+<div class="shell" id="shell">
+  <mmd-stage id="stage" keys></mmd-stage>
+
+  <header class="topbar glass">
+    <a class="back" href={pathFor(lang)}><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.500 6-6 6 6 6" /></svg>{p.back}</a>
+    <label class="sr-only" for="songsel">{p.songs}</label>
+    <select id="songsel" class="songsel"></select>
+    <span id="fps" class="fps" aria-hidden="true"></span>
+  </header>
+
+  <footer id="bar" class="controls glass" hidden role="group" aria-label={p.controls}>
+    <button id="b-play" class="round primary" type="button" aria-label={p.play}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-path" d="M8 5.500v13l11-6.500z" /></svg>
+    </button>
+    <button id="b-restart" class="round" type="button" aria-label={p.restart}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h2v14H7zM19 5.500v13L10.500 12z" /></svg>
+    </button>
+    <div id="presets" class="seg" role="radiogroup" aria-label={p.preset}>
+      {presets.map((k) => <button type="button" role="radio" aria-checked="false" data-preset={k}>{p.presets[k]}</button>)}
+    </div>
+    <button id="b-full" class="round" type="button" aria-label={p.fullscreen} title={`${p.fullscreen} (F)`}>
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+    </button>
+    <div id="toggles" class="toggles" role="group">
+      {toggles.map((k) => <button type="button" class="chip" aria-pressed="true" data-t={k}>{p.toggles[k]}</button>)}
+      <button type="button" class="chip" id="b-haze" aria-pressed="false">{p.toggles.haze}</button>
+      <button type="button" class="chip" id="b-ui" aria-pressed="false" title="U">{p.hideUi}</button>
+    </div>
+    <span class="hint">{p.keys}</span>
+  </footer>
+
+  <button id="ui-pill" class="ui-pill glass" type="button" aria-label={p.showUi}>{p.showUi}</button>
+
+  <LocalSheet lang={lang} />
+  <script type="application/json" id="i18n" set:html={JSON.stringify({ player: p, local: t.local })} />
+</div>
+
+<script>
+  import { defineMmdStage, songFromLocalFiles, type MmdPlayer, type MmdStageElement, type ToggleKey } from "m3-mmd-engine";
+  import { fetchSongList, readJson, songUrl, stageGlb } from "../lib/client";
+
+  defineMmdStage();
+  const i18n = readJson<{ player: Record<string, any>; local: Record<string, any> }>("i18n");
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const stage = $<MmdStageElement>("stage");
+  const bar = $("bar");
+  const sel = $<HTMLSelectElement>("songsel");
+  const dlg = $<HTMLDialogElement>("local");
+  const q = new URLSearchParams(location.search);
+  for (const k of ["no-stage", "no-video", "no-physics", "debug"]) if (q.get(k) === "1") stage.setAttribute(k, "");
+  if (q.get("preset")) stage.setAttribute("preset", q.get("preset")!);
+  if (q.get("haze")) stage.setAttribute("haze", q.get("haze")!);
+
+  let player: MmdPlayer | null = null;
+  const PLAY = "M8 5.500v13l11-6.500z", PAUSE = "M7 5h3.500v14H7zM13.500 5H17v14h-3.500z";
+  const sync = () => {
+    if (!player) return;
+    const st = player.optionStates();
+    bar.querySelectorAll<HTMLButtonElement>("[data-t]").forEach((b) => {
+      const k = b.dataset.t as ToggleKey;
+      b.setAttribute("aria-pressed", String(st[k]));
+      if (k === "camera") b.hidden = !player!.info.hasCamera;
+      if (k === "physics") b.hidden = !player!.info.hasPhysics;
+    });
+    $("b-haze").hidden = !player.info.hasStage;
+    $("b-haze").setAttribute("aria-pressed", String(player.haze > 0));
+    bar.querySelectorAll<HTMLButtonElement>("[data-preset]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.preset === player!.preset)));
+  };
+  const setPlaying = (on: boolean) => {
+    document.getElementById("play-path")!.setAttribute("d", on ? PAUSE : PLAY);
+    $("b-play").setAttribute("aria-label", on ? i18n.player.pause : i18n.player.play);
+  };
+  stage.addEventListener("mmd-ready", (e) => {
+    player = (e as CustomEvent<{ player: MmdPlayer }>).detail.player;
+    bar.hidden = false;
+    setPlaying(false);
+    sync();
+  });
+  stage.addEventListener("mmd-playstate", (e) => setPlaying((e as CustomEvent<{ playing: boolean }>).detail.playing));
+  stage.addEventListener("mmd-stats", (e) => { $("fps").textContent = `${Math.round((e as CustomEvent).detail.fps)} fps`; });
+  $("b-play").addEventListener("click", () => player?.toggle());
+  $("b-restart").addEventListener("click", () => player?.restart());
+  bar.querySelectorAll<HTMLButtonElement>("[data-preset]").forEach((b) => b.addEventListener("click", () => { player?.setPreset(b.dataset.preset!); sync(); }));
+  bar.querySelectorAll<HTMLButtonElement>("[data-t]").forEach((b) => b.addEventListener("click", () => { player?.toggleOption(b.dataset.t as ToggleKey); sync(); }));
+  $("b-haze").addEventListener("click", () => { player?.cycleHaze(); sync(); });
+  addEventListener("keydown", () => setTimeout(sync, 0)); // キー操作でも状態が変わる
+
+  // ---- 曲の選択 ----
+  const MY = "__local__";
+  const songs = await fetchSongList();
+  sel.innerHTML = songs.map((s) => `<option value="${s.id}">${s.title.replace(/[&<>]/g, "")}</option>`).join("") + `<option value="${MY}">${i18n.player.mySong}</option>`;
+  let current = "";
+  const open = (id: string) => {
+    current = id;
+    sel.value = id;
+    bar.hidden = true;
+    const u = new URL(location.href); u.searchParams.set("song", id); history.replaceState(null, "", u);
+    stage.setAttribute("src", songUrl(id));
+  };
+  sel.addEventListener("change", () => { if (sel.value === MY) { dlg.showModal(); } else open(sel.value); });
+
+  // ---- 自分のファイル ----
+  let revoke: (() => void) | null = null;
+  $("local-cancel").addEventListener("click", () => { dlg.close(); sel.value = current || sel.options[0]?.value || ""; });
+  dlg.addEventListener("cancel", () => { sel.value = current || sel.options[0]?.value || ""; });
+  $("local-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const err = $("local-err"); err.textContent = "";
+    const one = (id: string) => $<HTMLInputElement>(id).files?.[0] ?? null;
+    try {
+      const modelFolder = Array.from($<HTMLInputElement>("f-model").files ?? []);
+      if (!modelFolder.some((f) => /\.pmx$/i.test(f.name))) throw new Error(i18n.local.needModel);
+      const sid = $<HTMLSelectElement>("f-stage").value;
+      revoke?.();
+      const made = songFromLocalFiles(
+        { modelFolder, motion: one("f-motion")!, camera: one("f-camera"), audio: one("f-audio")!, video: one("f-video") },
+        { stage: sid ? { glb: stageGlb(sid), unitScale: 12.5 } : null },
+      );
+      revoke = made.revoke;
+      current = MY;
+      dlg.close();
+      bar.hidden = true;
+      stage.removeAttribute("src");
+      await stage.load(made.song);
+    } catch (e) { err.textContent = e instanceof Error ? e.message : String(e); }
+  });
+  stage.addEventListener("mmd-error", (e) => { if (current === MY) { $("local-err").textContent = (e as CustomEvent<{ message: string }>).detail.message; dlg.showModal(); } });
+
+  // ---- UI を隠す / 全画面 ----
+  // 「UI を隠す」: すぐに消えて、そのまま。右上の小さなボタン(または U キー)で戻す。
+  // 全画面: 操作が止まって 2.6 秒たつと UI が消え、マウスやタップで戻る(動画プレーヤーと同じ)。
+  const shell = $("shell");
+  let uiHidden = false, fullMode = false, idle = 0;
+  const wake = () => {
+    shell.classList.remove("idle");
+    clearTimeout(idle);
+    if (fullMode || uiHidden) idle = window.setTimeout(() => { if (!dlg.open) shell.classList.add("idle"); }, 2600);
+  };
+  const setUiHidden = (on: boolean) => {
+    uiHidden = on;
+    shell.classList.toggle("ui-off", on);
+    $("b-ui").setAttribute("aria-pressed", String(on));
+    wake();
+  };
+  const setFullMode = (on: boolean) => { fullMode = on; wake(); };
+  const toggleFull = async () => {
+    if (document.fullscreenElement) { await document.exitFullscreen(); return; }
+    if (shell.requestFullscreen) { try { await shell.requestFullscreen(); setFullMode(true); } catch { setUiHidden(true); } }
+    else setUiHidden(true); // 全画面に対応しないブラウザでは、UI を隠すだけ
+  };
+  document.addEventListener("fullscreenchange", () => {
+    const on = !!document.fullscreenElement;
+    $("b-full").setAttribute("aria-label", on ? i18n.player.exitFullscreen : i18n.player.fullscreen);
+    if (!on) setFullMode(false);
+  });
+  $("b-full").addEventListener("click", toggleFull);
+  $("b-ui").addEventListener("click", () => setUiHidden(true));
+  $("ui-pill").addEventListener("click", () => setUiHidden(false));
+  for (const ev of ["pointermove", "pointerdown", "keydown", "touchstart"]) addEventListener(ev, wake, { passive: true });
+  addEventListener("keydown", (e) => {
+    const t = e.target as HTMLElement;
+    if (e.ctrlKey || e.metaKey || e.altKey || /^(input|textarea|select)$/i.test(t.tagName)) return;
+    if (e.key === "f" || e.key === "F") { e.preventDefault(); toggleFull(); }
+    if (e.key === "u" || e.key === "U") { e.preventDefault(); setUiHidden(!uiHidden); }
+    if (e.key === "Escape" && uiHidden && !document.fullscreenElement) setUiHidden(false);
+  });
+
+  const want = q.get("song");
+  if (want === "local") { sel.value = MY; dlg.showModal(); }
+  else if (songs.length) open(songs.some((s) => s.id === want) ? want! : songs[0]!.id);
+  else { sel.value = MY; dlg.showModal(); $("local-err").textContent = i18n.player.notFound; }
+</script>

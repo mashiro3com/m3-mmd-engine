@@ -1,0 +1,7 @@
+---
+import Base from "../../layouts/Base.astro";
+import Playground from "../../components/Playground.astro";
+import "../../styles/play.css";
+import { copy } from "../../i18n";
+---
+<Base lang="en" page="playground" title={`${copy.en.pg.title} | m3-mmd-engine`} description={copy.en.pg.lead}><Playground lang="en" /></Base>

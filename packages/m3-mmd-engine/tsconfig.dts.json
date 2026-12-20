@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "include": ["../core/src", "../gpu/src", "../mmd/src", "../physics/src", "../render/src", "../stage/src", "../player/src"],
+  "exclude": ["../**/*.test.ts"],
+  "compilerOptions": {
+    "types": ["@webgpu/types"],
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "noEmit": false,
+    "rootDir": "..",
+    "outDir": "dist/types"
+  }
+}

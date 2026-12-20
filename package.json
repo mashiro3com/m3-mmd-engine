@@ -1,0 +1,21 @@
+{
+  "name": "m3-mmd-engine",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "typecheck": "bun --filter '*' typecheck",
+    "test": "bun --filter '*' test",
+    "build:lib": "bun --filter m3-mmd-engine build",
+    "pack:lib": "bun --filter m3-mmd-engine pack",
+    "site:dev": "bun --cwd web/site dev",
+    "site:build": "bun --cwd web/site build"
+  },
+  "devDependencies": {
+    "tsup": "^9.0.0",
+    "typescript": "^5.9.0"
+  }
+}

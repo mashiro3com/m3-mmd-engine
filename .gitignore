@@ -1,0 +1,12 @@
+node_modules
+dist
+.astro
+target
+*.log
+.pack
+material
+song
+_archive
+packages/m3-mmd-engine/LICENSE
+
+web/site/bun.lock

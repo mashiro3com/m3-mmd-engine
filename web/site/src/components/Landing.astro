@@ -1,0 +1,116 @@
+---
+import Icon from "./Icon.astro";
+import { NPM, REPO, SONG_BASE } from "../config";
+import { copy, pathFor, type Lang } from "../i18n";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = copy[lang];
+const [h1a, h1b] = t.hero.title.split("|");
+---
+<main id="main">
+  <section class="hero" aria-labelledby="hero-h">
+    <div class="beams" aria-hidden="true"><i class="beam b1"></i><i class="beam b2"></i><i class="beam b3"></i></div>
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow">{t.hero.eyebrow}</p>
+        <h1 id="hero-h"><span>{h1a}</span><span>{h1b}</span></h1>
+        <p class="lead">{t.hero.lead}</p>
+        <div class="cta">
+          <a class="btn primary" href={pathFor(lang, "playground/")}>{t.hero.primary}</a>
+          <a class="btn" href={REPO} rel="noopener">{t.hero.secondary}</a>
+        </div>
+        <p class="note">{t.hero.note}</p>
+      </div>
+      <figure class="window" aria-label={t.hero.windowLabel}>
+        <div class="window-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>{t.hero.windowLabel}</span></div>
+        <pre><code><span class="tok-tag">&lt;mmd-stage</span> <span class="tok-attr">src</span>=<span class="tok-str">"/song/my-song/song.json"</span>
+  <span class="tok-attr">keys</span><span class="tok-tag">&gt;&lt;/mmd-stage&gt;</span>
+
+<span class="tok-tag">&lt;script</span> <span class="tok-attr">type</span>=<span class="tok-str">"module"</span><span class="tok-tag">&gt;</span>
+  <span class="tok-kw">import</span> {"{ defineMmdStage }"} <span class="tok-kw">from</span> <span class="tok-str">"m3-mmd-engine"</span>;
+  <span class="tok-attr">defineMmdStage</span>();
+<span class="tok-tag">&lt;/script&gt;</span></code></pre>
+        <div class="player-chip" aria-hidden="true"><b>▶</b><i></i><span>photoreal</span></div>
+      </figure>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <section class="block" id="features" aria-labelledby="feat-h">
+      <div class="sec-head"><h2 id="feat-h">{t.features.title}</h2><p>{t.features.lead}</p></div>
+      <ul class="grid3">
+        {t.features.items.map((f) => (
+          <li class="card"><Icon name={f.id} class="f-icon" /><h3>{f.title}</h3><p>{f.body}</p></li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="block" id="demo" aria-labelledby="demo-h">
+      <div class="sec-head"><h2 id="demo-h">{t.demo.title}</h2><p>{t.demo.lead}</p></div>
+      <div id="songs" class="songs" aria-live="polite" data-base={SONG_BASE} data-play={pathFor(lang, "play/")}><p class="muted">{t.demo.loading}</p></div>
+      <script type="application/json" id="demo-i18n" set:html={JSON.stringify({ ...t.demo, playground: pathFor(lang, "playground/") })} />
+    </section>
+
+    <section class="block" id="start" aria-labelledby="start-h">
+      <div class="sec-head"><h2 id="start-h">{t.start.title}</h2><p>{t.start.lead}</p></div>
+      <ol class="steps">
+        {t.start.steps.map((s) => (
+          <li class="step">
+            <div><h3>{s.title}</h3><p>{s.body}</p></div>
+            <div class="code"><pre><code>{s.code}</code></pre><button class="copy" type="button" data-copied={t.start.copied}>{t.start.copy}</button></div>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="block" aria-labelledby="works-h">
+      <div class="sec-head"><h2 id="works-h">{t.works.title}</h2><p>{t.works.lead}</p></div>
+      <dl class="rows">{t.works.rows.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+    </section>
+
+    <section class="block" aria-labelledby="needs-h">
+      <div class="sec-head"><h2 id="needs-h">{t.needs.title}</h2></div>
+      <dl class="rows">{t.needs.rows.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+    </section>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <p>{t.footer.license} <a href={REPO} rel="noopener">GitHub</a> · <a href={NPM} rel="noopener">npm</a></p>
+    <p>{t.footer.assets}</p>
+  </div>
+</footer>
+
+<script>
+  // デモ曲のカード。素材は別の場所に置くので、ここでは JSON だけを読む(エンジンは読み込まない)
+  const box = document.getElementById("songs")!;
+  const i18n = JSON.parse(document.getElementById("demo-i18n")!.textContent!);
+  const base = new URL(box.dataset.base!, location.href).href;
+  const play = box.dataset.play!;
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+  const css = (c: number[]) => `rgb(${c.map((v) => Math.round(Math.min(1, v) * 255)).join(",")})`;
+  try {
+    const idx = await (await fetch(base + "index.json")).json();
+    const songs = (await Promise.all((idx.songs as string[]).map((id) => fetch(`${base}${encodeURIComponent(id)}/song.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null)))).filter(Boolean);
+    if (!songs.length) throw new Error("none");
+    box.innerHTML = songs.map((s: any) => {
+      const p: number[][] = s.palette;
+      const bg = `radial-gradient(120% 90% at 20% 0%, ${css(p[0]!)}, transparent 60%), radial-gradient(110% 90% at 85% 10%, ${css(p[1] ?? p[0]!)}, transparent 62%), linear-gradient(160deg, oklch(24% 0.05 320), oklch(14% 0.03 320))`;
+      const meta = [s.stage ? i18n.stage : i18n.noStage, s.video ? i18n.video : "", s.camera ? i18n.camera : ""].filter(Boolean).join(" · ");
+      return `<a class="song" href="${play}?song=${encodeURIComponent(s.id)}"><div class="poster" style="--bg:${esc(bg)}"></div><div class="song-body"><div class="song-title">${esc(s.title)}</div><div class="song-meta">${esc(meta)}</div><div class="song-go">${esc(i18n.play)} →</div></div></a>`;
+    }).join("");
+  } catch {
+    box.innerHTML = `<div class="empty"><p>${esc(i18n.empty)}</p><p><a href="${i18n.playground}">${esc(i18n.emptyCta)}</a></p></div>`;
+  }
+
+  // コードのコピー
+  document.querySelectorAll<HTMLButtonElement>(".copy").forEach((b) =>
+    b.addEventListener("click", async () => {
+      const label = b.textContent;
+      await navigator.clipboard.writeText(b.parentElement!.querySelector("code")!.textContent ?? "");
+      b.textContent = b.dataset.copied!;
+      setTimeout(() => (b.textContent = label), 1600);
+    }),
+  );
+</script>

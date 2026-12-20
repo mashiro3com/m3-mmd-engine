@@ -1,0 +1,14 @@
+{
+  "name": "@mmdengine/physics",
+  "version": "0.0.0",
+  "license": "MIT",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "test": "bun test", "typecheck": "tsc --noEmit" },
+  "dependencies": {
+    "@mmdengine/core": "workspace:*",
+    "@mmdengine/mmd": "workspace:*",
+    "jolt-physics": "^1.1.2"
+  },
+  "devDependencies": { "@types/bun": "latest", "@webgpu/types": "^0.1.60" }
+}

@@ -1,0 +1,25 @@
+---
+import { STAGES } from "../config";
+import { copy, type Lang } from "../i18n";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = copy[lang].local;
+---
+<dialog id="local" class="sheet" aria-labelledby="local-h">
+  <form id="local-form" method="dialog">
+    <div><h2 id="local-h">{t.title}</h2><p class="muted">{t.lead}</p></div>
+    <label class="field">{t.model}<small>{t.modelHint}</small><input type="file" id="f-model" {...{ webkitdirectory: "" }} required /></label>
+    <label class="field">{t.motion}<input type="file" id="f-motion" accept=".vmd" required /></label>
+    <label class="field">{t.camera} <small>{t.optional}</small><input type="file" id="f-camera" accept=".vmd" /></label>
+    <label class="field">{t.audio}<input type="file" id="f-audio" accept="audio/*" required /></label>
+    <label class="field">{t.video} <small>{t.optional}</small><input type="file" id="f-video" accept="video/*" /></label>
+    <label class="field">{t.stage}
+      <select id="f-stage"><option value="">{t.stageNone}</option>{STAGES.map((s) => <option value={s}>{t.stages[s]}</option>)}</select>
+    </label>
+    <p id="local-err" class="err" role="alert"></p>
+    <div class="actions">
+      <button class="btn small" type="button" id="local-cancel">{t.cancel}</button>
+      <button class="btn small primary" type="submit">{t.submit}</button>
+    </div>
+  </form>
+</dialog>

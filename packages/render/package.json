@@ -1,0 +1,10 @@
+{
+  "name": "@mmdengine/render",
+  "version": "0.0.0",
+  "license": "MIT",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc --noEmit" },
+  "dependencies": { "@mmdengine/gpu": "workspace:*" },
+  "devDependencies": { "@webgpu/types": "^0.1.60" }
+}

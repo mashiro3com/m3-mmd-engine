@@ -1,0 +1,13 @@
+{
+  "name": "@mmdengine/mmd",
+  "version": "0.0.0",
+  "license": "MIT",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": { "@mmdengine/core": "workspace:*", "@mmdengine/gpu": "workspace:*" },
+  "devDependencies": { "@types/bun": "latest", "@webgpu/types": "^0.1.60" }
+}

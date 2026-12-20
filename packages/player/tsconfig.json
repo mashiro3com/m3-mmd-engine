@@ -1,0 +1,1 @@
+{ "extends": "../../tsconfig.base.json", "include": ["src", "test"], "compilerOptions": { "types": ["bun", "@webgpu/types"], "lib": ["ES2022", "DOM", "DOM.Iterable"] } }

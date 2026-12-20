@@ -1,0 +1,89 @@
+{
+  "name": "m3-mmd-engine",
+  "version": "0.2.0",
+  "description": "WebGPU-native MMD (PMX/VMD) engine for the web: parsers, skinning, Jolt physics, material shading, post-processing, live stage, and a <mmd-stage> Web Component.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "keywords": [
+    "mmd",
+    "pmx",
+    "vmd",
+    "webgpu",
+    "miku",
+    "3d",
+    "web-component"
+  ],
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./player": {
+      "types": "./dist/player.d.ts",
+      "import": "./dist/player.js"
+    },
+    "./core": {
+      "types": "./dist/core.d.ts",
+      "import": "./dist/core.js"
+    },
+    "./gpu": {
+      "types": "./dist/gpu.d.ts",
+      "import": "./dist/gpu.js"
+    },
+    "./mmd": {
+      "types": "./dist/mmd.d.ts",
+      "import": "./dist/mmd.js"
+    },
+    "./physics": {
+      "types": "./dist/physics.d.ts",
+      "import": "./dist/physics.js"
+    },
+    "./render": {
+      "types": "./dist/render.d.ts",
+      "import": "./dist/render.js"
+    },
+    "./stage": {
+      "types": "./dist/stage.d.ts",
+      "import": "./dist/stage.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "bun scripts/build.ts",
+    "typecheck": "tsc --noEmit",
+    "pack": "bun pm pack --destination ../../.pack"
+  },
+  "dependencies": {
+    "jolt-physics": "^1.1.2"
+  },
+  "devDependencies": {
+    "@mmdengine/core": "workspace:*",
+    "@mmdengine/gpu": "workspace:*",
+    "@mmdengine/mmd": "workspace:*",
+    "@mmdengine/physics": "workspace:*",
+    "@mmdengine/player": "workspace:*",
+    "@mmdengine/render": "workspace:*",
+    "@mmdengine/stage": "workspace:*",
+    "@webgpu/types": "^0.1.60",
+    "tsup": "^8.5.0",
+    "typescript": "^5.9.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mashiro3com/m3-mmd-engine.git",
+    "directory": "packages/m3-mmd-engine"
+  },
+  "homepage": "https://github.com/mashiro3com/m3-mmd-engine#readme",
+  "bugs": {
+    "url": "https://github.com/mashiro3com/m3-mmd-engine/issues"
+  }
+}

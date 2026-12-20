@@ -1,0 +1,30 @@
+---
+import Icon from "./Icon.astro";
+import { REPO } from "../config";
+import { LANGS, NATIVE, copy, pathFor, type Lang } from "../i18n";
+interface Props { lang: Lang; page: "home" | "play" | "playground" }
+const { lang, page } = Astro.props;
+const t = copy[lang].nav;
+const sub = page === "home" ? "" : `${page}/`;
+const cur = (p: string) => (p === page ? "page" : undefined);
+---
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href={pathFor(lang)} aria-label="m3-mmd-engine"><img src="/icon.png" alt="" width="30" height="30" /><span>m3-mmd-engine</span></a>
+    <nav class="nav-links" aria-label={t.primary}>
+      <a href={pathFor(lang) + "#features"}>{t.features}</a>
+      <a href={pathFor(lang, "play/")} aria-current={cur("play")}>{t.demo}</a>
+      <a href={pathFor(lang, "playground/")} aria-current={cur("playground")}>{t.playground}</a>
+      <a href={REPO} rel="noopener">{t.github}</a>
+    </nav>
+    <div class="lang" role="group" aria-label={t.language}>
+      {LANGS.map((l) => (l === lang ? <span aria-current="true" lang={l}>{NATIVE[l]}</span> : <a href={pathFor(l, sub)} lang={l} hreflang={l}>{NATIVE[l]}</a>))}
+    </div>
+  </div>
+</header>
+<nav class="tabbar" aria-label={t.primary}>
+  <a href={pathFor(lang)} aria-current={cur("home")}><Icon name="home" />{t.home}</a>
+  <a href={pathFor(lang, "play/")} aria-current={cur("play")}><Icon name="play" />{t.demo}</a>
+  <a href={pathFor(lang, "playground/")} aria-current={cur("playground")}><Icon name="lab" />{t.playground}</a>
+  <a href={REPO} rel="noopener"><Icon name="github" />{t.github}</a>
+</nav>

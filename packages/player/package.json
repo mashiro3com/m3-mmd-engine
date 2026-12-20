@@ -1,0 +1,17 @@
+{
+  "name": "@mmdengine/player",
+  "version": "0.0.0",
+  "type": "module",
+  "license": "MIT",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "test": "bun test", "typecheck": "tsc --noEmit" },
+  "dependencies": {
+    "@mmdengine/core": "workspace:*",
+    "@mmdengine/gpu": "workspace:*",
+    "@mmdengine/mmd": "workspace:*",
+    "@mmdengine/physics": "workspace:*",
+    "@mmdengine/render": "workspace:*",
+    "@mmdengine/stage": "workspace:*"
+  },
+  "devDependencies": { "@types/bun": "latest", "@webgpu/types": "^0.1.60" }
+}

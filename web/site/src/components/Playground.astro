@@ -1,0 +1,235 @@
+---
+import LocalSheet from "./LocalSheet.astro";
+import { copy, type Lang } from "../i18n";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = copy[lang];
+const g = t.pg;
+const p = t.player;
+const presets = ["mmd-classic", "toon", "photoreal", "live"];
+const toggles = ["material", "bloom", "ao", "shadow", "edge", "physics", "camera"];
+---
+<main id="main" class="pg">
+  <section class="pg-stage" aria-label={g.title}>
+    <div class="pg-view"><mmd-stage id="stage" keys></mmd-stage></div>
+    <div class="pg-bar" id="bar" role="group" aria-label={p.controls}>
+      <button id="b-play" class="round primary" type="button" aria-label={p.play}><svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-path" d="M8 5.500v13l11-6.500z" /></svg></button>
+      <button id="b-restart" class="round" type="button" aria-label={p.restart}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h2v14H7zM19 5.500v13L10.500 12z" /></svg></button>
+      <button id="b-full" class="round" type="button" aria-label={p.fullscreen} title={`${p.fullscreen} (F)`}><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg></button>
+      <span id="fps" class="fps" aria-hidden="true"></span>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="pg-h">
+    <div class="panel-head"><h1 id="pg-h">{g.title}</h1><p>{g.lead}</p></div>
+    <div class="tabs" role="tablist" aria-label={g.title}>
+      {(["song", "look", "info", "embed"] as const).map((k, i) => <button type="button" role="tab" id={`tab-${k}`} aria-controls={`pane-${k}`} aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? 0 : -1}>{g.tabs[k]}</button>)}
+    </div>
+
+    <div class="tabpanel" id="pane-song" role="tabpanel" aria-labelledby="tab-song">
+      <label class="field">{g.songLabel}<select id="songsel"></select></label>
+      <label class="field">{g.manifest}<small>{g.baseNote}</small><textarea id="manifest" spellcheck="false" autocomplete="off"></textarea></label>
+      <p id="status" class="status" role="status"></p>
+      <div class="actions"><button class="btn small" type="button" id="b-reset">{g.reset}</button><button class="btn small primary" type="button" id="b-apply">{g.apply}</button></div>
+    </div>
+
+    <div class="tabpanel" id="pane-look" role="tabpanel" aria-labelledby="tab-look" hidden>
+      <div id="presets" class="seg" role="radiogroup" aria-label={p.preset}>
+        {presets.map((k) => <button type="button" role="radio" aria-checked="false" data-preset={k}>{p.presets[k]}</button>)}
+      </div>
+      <div id="toggles" class="toggles" role="group">
+        {toggles.map((k) => <button type="button" class="chip" aria-pressed="true" data-t={k}>{p.toggles[k]}</button>)}
+      </div>
+      <label class="range">{p.haze}<span class="range-row"><input id="r-haze" type="range" min="0" max="1" step="0.05" value="0" /><output id="o-haze">0</output></span></label>
+      <label class="range">{g.audioOffset}<span class="range-row"><input id="r-audio" type="range" min="-1" max="1" step="0.01" value="0" /><output id="o-audio">0 {g.seconds}</output></span></label>
+      <label class="range">{g.videoOffset}<span class="range-row"><input id="r-video" type="range" min="-3" max="3" step="0.05" value="0" /><output id="o-video">0 {g.seconds}</output></span></label>
+      <div class="actions"><button class="btn small" type="button" id="b-local">{p.local}…</button></div>
+    </div>
+
+    <div class="tabpanel" id="pane-info" role="tabpanel" aria-labelledby="tab-info" hidden>
+      <p class="h3">{g.stats}</p>
+      <dl class="kv"><dt>{g.fps}</dt><dd id="i-fps">–</dd><dt>{g.frame}</dt><dd id="i-frame">–</dd><dt>{g.physics}</dt><dd id="i-phys">–</dd></dl>
+      <p class="h3">{g.model}</p>
+      <dl class="kv"><dt>{g.model}</dt><dd id="i-model">–</dd><dt>{g.verts}</dt><dd id="i-verts">–</dd><dt>{g.tris}</dt><dd id="i-tris">–</dd><dt>{g.mats}</dt><dd id="i-mats">–</dd><dt>{g.loadTime}</dt><dd id="i-load">–</dd></dl>
+      <p class="h3">{g.materials}</p>
+      <ul id="i-materials" class="mats"></ul>
+      <p class="h3">{g.missing}</p>
+      <p id="i-missing" class="muted">{g.none}</p>
+    </div>
+
+    <div class="tabpanel" id="pane-embed" role="tabpanel" aria-labelledby="tab-embed" hidden>
+      <div><p class="h3">{g.embedTitle}</p><p class="muted" style="font-size:var(--text-sm)">{g.embedLead}</p></div>
+      <div class="code"><pre><code id="embed"></code></pre><button class="copy" type="button" id="b-copy">{g.copy}</button></div>
+    </div>
+  </section>
+  <LocalSheet lang={lang} />
+  <script type="application/json" id="i18n" set:html={JSON.stringify({ player: p, local: t.local, pg: g })} />
+</main>
+
+<script>
+  import { defineMmdStage, parseManifest, resolveManifest, songFromLocalFiles, type MmdPlayer, type MmdStageElement, type ToggleKey } from "m3-mmd-engine";
+  import { fetchSongList, readJson, songUrl, stageGlb } from "../lib/client";
+
+  defineMmdStage();
+  const i18n = readJson<{ player: Record<string, any>; local: Record<string, any>; pg: Record<string, any> }>("i18n");
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const stage = $<MmdStageElement>("stage");
+  const sel = $<HTMLSelectElement>("songsel");
+  const ta = $<HTMLTextAreaElement>("manifest");
+  const status = $("status");
+  const dlg = $<HTMLDialogElement>("local");
+  let player: MmdPlayer | null = null;
+  let current = "";
+  let revoke: (() => void) | null = null;
+  const q = new URLSearchParams(location.search);
+  if (q.get("debug") === "1") stage.setAttribute("debug", "");
+
+  // ---- タブ ----
+  const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>("[role=tab]"));
+  const show = (btn: HTMLButtonElement, focus = false) => {
+    tabs.forEach((t) => {
+      const on = t === btn;
+      t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute("aria-controls")!)!.hidden = !on;
+    });
+    if (focus) btn.focus();
+    if (btn.id === "tab-embed") renderEmbed();
+  };
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => show(t));
+    t.addEventListener("keydown", (e) => {
+      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (d) { e.preventDefault(); show(tabs[(i + d + tabs.length) % tabs.length]!, true); }
+    });
+  });
+
+  // ---- 再生の操作 ----
+  const PLAY = "M8 5.500v13l11-6.500z", PAUSE = "M7 5h3.500v14H7zM13.500 5H17v14h-3.500z";
+  const setPlaying = (on: boolean) => { $("play-path").setAttribute("d", on ? PAUSE : PLAY); $("b-play").setAttribute("aria-label", on ? i18n.player.pause : i18n.player.play); };
+  $("b-play").addEventListener("click", () => player?.toggle());
+  $("b-restart").addEventListener("click", () => player?.restart());
+  // 全画面: 映像だけを全画面にする(<mmd-stage> そのもの。キー操作はそのまま使える)
+  const toggleFull = () => { if (document.fullscreenElement) document.exitFullscreen(); else stage.requestFullscreen?.().catch(() => {}); };
+  $("b-full").addEventListener("click", toggleFull);
+  addEventListener("keydown", (e) => {
+    const t = e.target as HTMLElement;
+    if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(input|textarea|select)$/i.test(t.tagName)) { e.preventDefault(); toggleFull(); }
+  });
+  stage.addEventListener("mmd-playstate", (e) => setPlaying((e as CustomEvent<{ playing: boolean }>).detail.playing));
+
+  // ---- 見た目 ----
+  const pane = $("pane-look");
+  const sync = () => {
+    if (!player) return;
+    const st = player.optionStates();
+    pane.querySelectorAll<HTMLButtonElement>("[data-t]").forEach((b) => {
+      const k = b.dataset.t as ToggleKey;
+      b.setAttribute("aria-pressed", String(st[k]));
+      if (k === "camera") b.hidden = !player!.info.hasCamera;
+      if (k === "physics") b.hidden = !player!.info.hasPhysics;
+    });
+    pane.querySelectorAll<HTMLButtonElement>("[data-preset]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.preset === player!.preset)));
+    $<HTMLInputElement>("r-haze").disabled = !player.info.hasStage;
+    $<HTMLInputElement>("r-haze").value = String(player.haze); $("o-haze").textContent = player.haze.toFixed(2);
+    $<HTMLInputElement>("r-audio").value = String(player.audioOffsetSec); $("o-audio").textContent = `${player.audioOffsetSec.toFixed(2)} ${i18n.pg.seconds}`;
+    $<HTMLInputElement>("r-video").value = String(player.videoOffsetSec); $("o-video").textContent = `${player.videoOffsetSec.toFixed(2)} ${i18n.pg.seconds}`;
+    $<HTMLInputElement>("r-video").disabled = !player.info.videoCount;
+  };
+  pane.querySelectorAll<HTMLButtonElement>("[data-preset]").forEach((b) => b.addEventListener("click", () => { player?.setPreset(b.dataset.preset!); sync(); }));
+  pane.querySelectorAll<HTMLButtonElement>("[data-t]").forEach((b) => b.addEventListener("click", () => { player?.toggleOption(b.dataset.t as ToggleKey); sync(); }));
+  $<HTMLInputElement>("r-haze").addEventListener("input", (e) => { player?.setHaze(Number((e.target as HTMLInputElement).value)); $("o-haze").textContent = (player?.haze ?? 0).toFixed(2); });
+  $<HTMLInputElement>("r-audio").addEventListener("input", (e) => { const v = Number((e.target as HTMLInputElement).value); player?.setAudioOffset(v); $("o-audio").textContent = `${v.toFixed(2)} ${i18n.pg.seconds}`; });
+  $<HTMLInputElement>("r-video").addEventListener("input", (e) => { const v = Number((e.target as HTMLInputElement).value); player?.setVideoOffset(v); $("o-video").textContent = `${v.toFixed(2)} ${i18n.pg.seconds}`; });
+  addEventListener("keydown", () => setTimeout(sync, 0));
+
+  // ---- 情報 ----
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+  stage.addEventListener("mmd-ready", (e) => {
+    player = (e as CustomEvent<{ player: MmdPlayer }>).detail.player;
+    const i = player.info;
+    setPlaying(false);
+    $("i-model").textContent = i.modelName;
+    $("i-verts").textContent = i.vertices.toLocaleString();
+    $("i-tris").textContent = i.triangles.toLocaleString();
+    $("i-mats").textContent = String(i.materials.length);
+    $("i-load").textContent = `${(i.timings.parseMs + i.timings.gpuMs + i.timings.motionMs).toFixed(0)} ms`;
+    $("i-materials").innerHTML = i.materials.map((m) => `<li>${esc(m.name)} <b>${m.kind}</b></li>`).join("");
+    $("i-missing").textContent = i.missingTextures.length ? i.missingTextures.join(", ") : i18n.pg.none;
+    sync();
+  });
+  stage.addEventListener("mmd-stats", (e) => {
+    const s = (e as CustomEvent).detail;
+    $("fps").textContent = `${Math.round(s.fps)} fps`;
+    $("i-fps").textContent = `${s.fps.toFixed(0)} fps`; $("i-frame").textContent = `${s.frame.toFixed(0)} / ${s.lastFrame}`; $("i-phys").textContent = `${s.physicsMs.toFixed(2)} ms`;
+  });
+
+  // ---- 曲の JSON ----
+  const setStatus = (msg: string, bad = false) => { status.textContent = msg; status.classList.toggle("bad", bad); };
+  let original = "";
+  const loadManifestText = async (id: string) => {
+    const r = await fetch(songUrl(id));
+    original = r.ok ? JSON.stringify(await r.json(), null, 2) : "";
+    ta.value = original;
+  };
+  const open = async (id: string) => {
+    current = id; sel.value = id;
+    const u = new URL(location.href); u.searchParams.set("song", id); history.replaceState(null, "", u);
+    await loadManifestText(id);
+    setStatus("");
+    stage.setAttribute("src", songUrl(id));
+    stage.getAttribute("src") === songUrl(id) && (player = null);
+  };
+  $("b-apply").addEventListener("click", async () => {
+    try {
+      const m = parseManifest(JSON.parse(ta.value)); // 文法と項目を検証する
+      const song = resolveManifest(m, songUrl(current || "x"));
+      revoke?.(); revoke = null;
+      await stage.load(song);
+      setStatus(i18n.pg.applied);
+    } catch (e) { setStatus(`${i18n.pg.invalid}: ${e instanceof Error ? e.message : String(e)}`, true); }
+  });
+  $("b-reset").addEventListener("click", () => { ta.value = original; setStatus(""); });
+  stage.addEventListener("mmd-error", (e) => setStatus((e as CustomEvent<{ message: string }>).detail.message, true));
+
+  // ---- 自分のファイル ----
+  const MY = "__local__";
+  $("b-local").addEventListener("click", () => dlg.showModal());
+  $("local-cancel").addEventListener("click", () => dlg.close());
+  $("local-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const err = $("local-err"); err.textContent = "";
+    const one = (id: string) => $<HTMLInputElement>(id).files?.[0] ?? null;
+    try {
+      const modelFolder = Array.from($<HTMLInputElement>("f-model").files ?? []);
+      if (!modelFolder.some((f) => /\.pmx$/i.test(f.name))) throw new Error(i18n.local.needModel);
+      const sid = $<HTMLSelectElement>("f-stage").value;
+      revoke?.();
+      const made = songFromLocalFiles({ modelFolder, motion: one("f-motion")!, camera: one("f-camera"), audio: one("f-audio")!, video: one("f-video") }, { stage: sid ? { glb: stageGlb(sid), unitScale: 12.5 } : null });
+      revoke = made.revoke; current = MY;
+      dlg.close();
+      stage.removeAttribute("src");
+      ta.value = JSON.stringify({ schema: 1, id: "local", title: made.song.title, note: "local files (not shareable)" }, null, 2);
+      await stage.load(made.song);
+    } catch (e) { err.textContent = e instanceof Error ? e.message : String(e); }
+  });
+
+  // ---- 埋め込みコード ----
+  const renderEmbed = () => {
+    const src = current && current !== MY ? new URL(songUrl(current)).pathname : "/song/my-song/song.json";
+    const preset = player?.preset && player.preset !== "photoreal" ? ` preset="${player.preset}"` : "";
+    $("embed").textContent = `<mmd-stage src="${src}"${preset} keys\n  style="display:block;height:100vh"></mmd-stage>\n\n<script type="module">\n  import { defineMmdStage } from "m3-mmd-engine";\n  defineMmdStage();\n<\/script>`;
+  };
+  $("b-copy").addEventListener("click", async () => {
+    const b = $("b-copy"); const label = b.textContent;
+    await navigator.clipboard.writeText($("embed").textContent ?? "");
+    b.textContent = i18n.pg.copied; setTimeout(() => (b.textContent = label), 1600);
+  });
+
+  // ---- 起動 ----
+  const songs = await fetchSongList();
+  sel.innerHTML = songs.map((s) => `<option value="${s.id}">${esc(s.title)}</option>`).join("");
+  sel.addEventListener("change", () => open(sel.value));
+  const want = q.get("song");
+  if (songs.length) await open(songs.some((s) => s.id === want) ? want! : songs[0]!.id);
+  else { setStatus(i18n.player.notFound, true); dlg.showModal(); }
+</script>
