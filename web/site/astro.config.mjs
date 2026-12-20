@@ -43,7 +43,7 @@ function localSongs() {
 
 export default defineConfig({
   // 公開するドメインが決まったら、site を直す(canonical / OG の絶対 URL に使う)
-  site: "https://m3-mmd-engine.mashiro3.com",
+  site: "https://m3mmd.mashiro3.com",
   output: "static",
   build: { inlineStylesheets: "auto" },
   i18n: { defaultLocale: "ja", locales: ["ja", "en"], routing: { prefixDefaultLocale: false } },
